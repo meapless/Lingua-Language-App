@@ -1,56 +1,88 @@
-# Welcome to your Expo app 👋
+# Lingua
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Lingua is a mobile app for learning Spanish, French or German by talking with an AI teacher.
 
-## Get started
+You choose a language and open a lesson. The teacher joins a live voice call, introduces a few words, asks you to say them back, and corrects you as you go. What you both say appears on the screen as captions.
 
-1. Install dependencies
+I built it in June 2026 as a learning project, to practise mobile development and live voice. It follows a set of step-by-step build prompts, which are in `prompts/`.
 
-   ```bash
-   npm install
-   ```
+## What works
 
-2. Start the app
+- Sign up and sign in by email, or with Google, Facebook or Apple
+- 23 lessons across the three languages, grouped into units
+- Live voice lessons with the AI teacher, with captions
+- Hold-to-speak, or an open microphone
 
-   ```bash
-   npx expo start
-   ```
+## What is not finished
 
-In the output, you'll find options to open the app in a
+- The Chat tab is an empty page.
+- The points, the daily streak and the scores on the teacher screen are sample values. The app does not measure your speaking yet.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## How a lesson works
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```mermaid
+flowchart LR
+  A["Phone app"] --> B["App server routes"]
+  B --> C["Voice call (Stream)"]
+  B --> D["Python agent"]
+  D --> E["Gemini"]
+  D --> C
+  A --> C
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+The app asks its own server routes to create the call, so the secret keys never reach the phone. The server also sends the lesson's words and goals to a Python agent. The agent joins the call as the teacher and uses Gemini to listen and speak. When you leave the screen, the call and the agent both stop.
 
-### Other setup steps
+## Built with
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+- React Native, Expo, Expo Router and TypeScript
+- NativeWind for styling, and Zustand for saved choices
+- Clerk for accounts
+- Stream for voice calls, with Vision Agents and Gemini for the teacher
+- PostHog for usage events
 
-## Learn more
+## Run it
 
-To learn more about developing your project with Expo, look at the following resources:
+You need Node.js, pnpm, Android Studio, Python 3.12 or newer and [uv](https://docs.astral.sh/uv/). You also need accounts with Clerk, Stream and Google AI Studio. PostHog is for usage events.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+1. Install the packages.
 
-## Join the community
+   ```bash
+   pnpm install
+   ```
 
-Join our community of developers creating universal apps.
+2. Create a `.env` file in the main folder with these names and your own values:
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+   ```env
+   EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=
+   CLERK_SECRET_KEY=
+   STREAM_API_KEY=
+   STREAM_API_SECRET=
+   AGENT_SERVER_URL=http://localhost:8000
+   EXPO_PUBLIC_POSTHOG_API_KEY=
+   EXPO_PUBLIC_POSTHOG_HOST=
+   ```
+
+3. Copy `vision-agent/.env.example` to `vision-agent/.env` and fill it in. Then start the teacher:
+
+   ```bash
+   cd vision-agent
+   uv run agent.py serve
+   ```
+
+4. In a second terminal, build and open the app:
+
+   ```bash
+   pnpm android
+   ```
+
+Expo Go won't work, because the voice calls need native code.
+
+## Where things are
+
+| Folder | What it holds |
+|---|---|
+| `src/app/` | Screens and server routes |
+| `src/data/` | Languages, units and lessons |
+| `src/hooks/` | The voice call for a lesson |
+| `vision-agent/` | The Python teacher |
+| `prompts/` | The build prompts I followed |
